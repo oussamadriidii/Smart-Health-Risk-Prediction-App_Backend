@@ -1,0 +1,287 @@
+===== FILE: ./src/main/java/tn/esprit/docsbackend/repositories/DoctorScheduleRepository.java =====
+package tn.esprit.docsbackend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.docsbackend.entities.DoctorSchedule;
+
+import java.time.DayOfWeek;
+import java.util.List;
+
+public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, Long> {
+
+    List<DoctorSchedule> findByDoctorIdAndDeletedFalseAndActiveTrueOrderByDayOfWeekAscStartTimeAsc(Long doctorId);
+
+    List<DoctorSchedule> findByDoctorIdAndDeletedFalseAndActiveTrueAndDayOfWeekOrderByStartTimeAsc(
+            Long doctorId,
+            DayOfWeek dayOfWeek
+    );
+
+    boolean existsByDoctorIdAndDeletedFalse(Long doctorId);
+}
+
+
+===== FILE: ./src/main/java/tn/esprit/docsbackend/repositories/PrescriptionLineRepository.java =====
+package tn.esprit.docsbackend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.docsbackend.entities.PrescriptionLine;
+
+public interface PrescriptionLineRepository extends JpaRepository<PrescriptionLine, Long> {
+}
+
+
+===== FILE: ./src/main/java/tn/esprit/docsbackend/repositories/MedicationRepository.java =====
+package tn.esprit.docsbackend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.docsbackend.entities.Medication;
+
+import java.util.List;
+
+public interface MedicationRepository extends JpaRepository<Medication, Long> {
+
+    List<Medication> findByDeletedFalseAndActiveTrueOrderByNameAsc();
+
+    List<Medication> findByDeletedFalseAndActiveTrueAndNameContainingIgnoreCaseOrderByNameAsc(String name);
+
+    boolean existsByNameIgnoreCaseAndDeletedFalse(String name);
+}
+
+
+===== FILE: ./src/main/java/tn/esprit/docsbackend/repositories/RefreshTokenRepository.java =====
+package tn.esprit.docsbackend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.docsbackend.entities.RefreshToken;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
+
+    Optional<RefreshToken> findByTokenAndRevokedFalseAndDeletedFalse(String token);
+
+    void deleteByUserId(Long userId);
+
+    long deleteByExpiresAtBefore(LocalDateTime dateTime);
+}
+
+
+===== FILE: ./src/main/java/tn/esprit/docsbackend/repositories/PrescriptionRepository.java =====
+package tn.esprit.docsbackend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.docsbackend.entities.Prescription;
+
+import java.util.List;
+
+public interface PrescriptionRepository extends JpaRepository<Prescription, Long> {
+
+    List<Prescription> findByDoctorIdAndPatientIdAndDeletedFalseOrderByStartDateDesc(Long doctorId, Long patientId);
+
+    List<Prescription> findByPatientIdAndDeletedFalseOrderByStartDateDesc(Long patientId);
+}
+
+
+===== FILE: ./src/main/java/tn/esprit/docsbackend/repositories/AppointmentRepository.java =====
+package tn.esprit.docsbackend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.docsbackend.entities.Appointment;
+import tn.esprit.docsbackend.entities.enums.AppointmentStatus;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
+
+    /**
+     * Legacy method: overlap for a given doctor and EXACT status.
+     * Kept for compatibility, but the service layer now prefers the method
+     * without status and applies blocking logic in memory.
+     *
+     * Overlap if: new.startAt < existing.endAt AND new.endAt > existing.startAt
+     */
+    List<Appointment> findByDoctorIdAndDeletedFalseAndStatusAndStartAtLessThanAndEndAtGreaterThan(
+            Long doctorId,
+            AppointmentStatus status,
+            LocalDateTime end,
+            LocalDateTime start
+    );
+
+    /**
+     * Overlap for a given doctor, regardless of status.
+     * Overlap if: new.startAt < existing.endAt AND new.endAt > existing.startAt
+     */
+    List<Appointment> findByDoctorIdAndDeletedFalseAndStartAtLessThanAndEndAtGreaterThan(
+            Long doctorId,
+            LocalDateTime end,
+            LocalDateTime start
+    );
+
+    List<Appointment> findByDoctorIdAndDeletedFalseAndStartAtBetweenOrderByStartAtAsc(
+            Long doctorId,
+            LocalDateTime from,
+            LocalDateTime to
+    );
+
+    List<Appointment> findByPatientIdAndDeletedFalseAndStartAtBetweenOrderByStartAtAsc(
+            Long patientId,
+            LocalDateTime from,
+            LocalDateTime to
+    );
+
+    List<Appointment> findByDoctorIdAndDeletedFalseOrderByStartAtAsc(Long doctorId);
+
+    List<Appointment> findByPatientIdAndDeletedFalseOrderByStartAtAsc(Long patientId);
+}
+
+
+===== FILE: ./src/main/java/tn/esprit/docsbackend/repositories/ActRepository.java =====
+package tn.esprit.docsbackend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+import tn.esprit.docsbackend.entities.Act;
+
+import java.util.List;
+
+@Repository
+public interface ActRepository extends JpaRepository<Act, Long> {
+
+    /**
+     * Acts belonging to a specific doctor (used in /doctors/me/acts).
+     */
+    List<Act> findByDoctorIdAndDeletedFalse(Long doctorId);
+
+    /**
+     * Acts linked to a given specialty, regardless of doctor.
+     * Used by /specialties/{id}/acts.
+     */
+    List<Act> findBySpecialtyIdAndDeletedFalse(Long specialtyId);
+}
+
+
+===== FILE: ./src/main/java/tn/esprit/docsbackend/repositories/DoctorProfileRepository.java =====
+package tn.esprit.docsbackend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.docsbackend.entities.DoctorProfile;
+
+import java.util.Optional;
+
+public interface DoctorProfileRepository extends JpaRepository<DoctorProfile, Long> {
+
+    Optional<DoctorProfile> findByUserIdAndDeletedFalse(Long userId);
+}
+
+
+===== FILE: ./src/main/java/tn/esprit/docsbackend/repositories/PatientProfileRepository.java =====
+package tn.esprit.docsbackend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.docsbackend.entities.PatientProfile;
+
+import java.util.Optional;
+
+public interface PatientProfileRepository extends JpaRepository<PatientProfile, Long> {
+
+    Optional<PatientProfile> findByUserIdAndDeletedFalse(Long userId);
+}
+
+
+===== FILE: ./src/main/java/tn/esprit/docsbackend/repositories/IndicatorTypeRepository.java =====
+package tn.esprit.docsbackend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.docsbackend.entities.IndicatorType;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface IndicatorTypeRepository extends JpaRepository<IndicatorType, Long> {
+
+    Optional<IndicatorType> findByIdAndDeletedFalse(Long id);
+
+    Optional<IndicatorType> findByCodeAndDeletedFalse(String code);
+
+    List<IndicatorType> findAllByActiveTrueAndDeletedFalse();
+}
+
+
+===== FILE: ./src/main/java/tn/esprit/docsbackend/repositories/UserRepository.java =====
+package tn.esprit.docsbackend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.docsbackend.entities.User;
+
+import java.util.Optional;
+
+public interface UserRepository extends JpaRepository<User, Long> {
+
+    Optional<User> findByEmailAndDeletedFalse(String email);
+
+    boolean existsByEmailAndDeletedFalse(String email);
+}
+
+
+===== FILE: ./src/main/java/tn/esprit/docsbackend/repositories/SpecialtyRepository.java =====
+package tn.esprit.docsbackend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+import tn.esprit.docsbackend.entities.Specialty;
+
+import java.util.Optional;
+
+@Repository
+public interface SpecialtyRepository extends JpaRepository<Specialty, Long> {
+
+    /**
+     * Used by seeder to avoid duplicates by name.
+     */
+    boolean existsByNameIgnoreCaseAndDeletedFalse(String name);
+
+    /**
+     * Used when validating specialtyId for /specialties/{id}/acts.
+     */
+    Optional<Specialty> findByIdAndDeletedFalse(Long id);
+}
+
+
+===== FILE: ./src/main/java/tn/esprit/docsbackend/repositories/PatientIndicatorRepository.java =====
+package tn.esprit.docsbackend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import tn.esprit.docsbackend.entities.PatientIndicator;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+public interface PatientIndicatorRepository extends JpaRepository<PatientIndicator, Long> {
+
+    /**
+     * Measurements for one patient, optionally filtered by type and date range.
+     */
+    List<PatientIndicator> findByPatientProfileIdAndDeletedFalseOrderByMeasuredAtDesc(Long patientProfileId);
+
+    List<PatientIndicator> findByPatientProfileIdAndIndicatorTypeIdAndDeletedFalseOrderByMeasuredAtDesc(
+            Long patientProfileId,
+            Long indicatorTypeId
+    );
+
+    List<PatientIndicator> findByPatientProfileIdAndDeletedFalseAndMeasuredAtBetweenOrderByMeasuredAtDesc(
+            Long patientProfileId,
+            LocalDateTime from,
+            LocalDateTime to
+    );
+
+    List<PatientIndicator> findByPatientProfileIdAndIndicatorTypeIdAndDeletedFalseAndMeasuredAtBetweenOrderByMeasuredAtDesc(
+            Long patientProfileId,
+            Long indicatorTypeId,
+            LocalDateTime from,
+            LocalDateTime to
+    );
+}
+
+
